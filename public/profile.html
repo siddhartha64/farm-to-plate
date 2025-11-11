@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Farm2Plate</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Your Profile</h1>
+        
+        <div id="profileContent">
+            <div class="loading">Loading profile</div>
+        </div>
+        
+        <div id="message" class="message"></div>
+        
+        <div class="links">
+            <a href="index.html">Home</a> | 
+            <a href="login.html">Login</a> | 
+            <a href="#" id="logoutBtn" style="cursor: pointer;">Logout</a>
+        </div>
+    </div>
+
+    <script>
+        async function loadProfile() {
+            const token = localStorage.getItem('token');
+            
+            if (!token) {
+                document.getElementById('profileContent').innerHTML = 
+                    '<div class="message error">Not logged in. <a href="login.html" style="color: inherit; text-decoration: underline;">Please login</a></div>';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/profile', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    const user = data.user;
+                    document.getElementById('profileContent').innerHTML = `
+                        <div class="profile-info">
+                            <p>
+                                <strong>User ID:</strong>
+                                <span>${user.id}</span>
+                            </p>
+                            <p>
+                                <strong>Username:</strong>
+                                <span>${user.username}</span>
+                            </p>
+                            <p>
+                                <strong>Email:</strong>
+                                <span>${user.email}</span>
+                            </p>
+                            <p>
+                                <strong>Created:</strong>
+                                <span>${new Date(user.createdAt).toLocaleString()}</span>
+                            </p>
+                            <p>
+                                <strong>Last Updated:</strong>
+                                <span>${new Date(user.updatedAt).toLocaleString()}</span>
+                            </p>
+                        </div>
+                    `;
+                } else {
+                    if (response.status === 401) {
+                        localStorage.removeItem('token');
+                        localStorage.removeItem('user');
+                        document.getElementById('profileContent').innerHTML = 
+                            '<div class="message error">Session expired. <a href="login.html" style="color: inherit; text-decoration: underline;">Please login again</a></div>';
+                    } else {
+                        document.getElementById('message').textContent = data.error || 'Failed to load profile';
+                        document.getElementById('message').className = 'message error';
+                    }
+                }
+            } catch (error) {
+                document.getElementById('message').textContent = 'Network error. Please try again.';
+                document.getElementById('message').className = 'message error';
+            }
+        }
+        
+        document.getElementById('logoutBtn').addEventListener('click', (e) => {
+            e.preventDefault();
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        });
+        
+        loadProfile();
+    </script>
+</body>
+</html>
